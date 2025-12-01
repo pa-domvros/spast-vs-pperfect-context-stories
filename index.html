@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>B1+ Context Stories: Past vs. Perfect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Global Font Scaling: Reduce by ~20% (Standard is 16px, set to 13px) */
+        html { font-size: 13px; }
+
+        /* Neutral, paper-like background for the body */
+        body { font-family: 'Inter', sans-serif; background-color: #f5f5f4; }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Restore original font size for specific areas */
+        .original-font-size {
+            font-size: 16px !important;
+        }
+
+        /* Custom Scrollbar - Neutral tones */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f5f5f4; }
+        ::-webkit-scrollbar-thumb { background: #a8a29e; border-radius: 4px; } /* Stone-400 */
+        ::-webkit-scrollbar-thumb:hover { background: #78716c; } /* Stone-500 */
+
+        .select-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 0 2px; /* Reduced margin */
+            vertical-align: baseline; /* Better alignment with text baseline */
+        }
+
+        select {
+            appearance: none;
+            background-color: #ffffff;
+            border: 1px solid #a8a29e; /* Thinner border (1px) */
+            border-radius: 6px;
+            padding: 1px 24px 1px 8px; /* Tighter padding to prevent line clash */
+            font-size: 1rem; /* Relative to root html size */
+            color: #1c1917; /* Stone-900 */
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            min-width: 110px; /* Slightly narrower */
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+            line-height: 1.2; /* Tight line height for the input itself */
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #881337; /* Burgundy Focus */
+            box-shadow: 0 0 0 2px rgba(136, 19, 55, 0.15);
+        }
+
+        /* Dropdown Arrow */
+        .select-wrapper::after {
+            content: '\f078';
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #57534e; /* Neutral Stone */
+            pointer-events: none;
+            font-size: 0.65rem;
+        }
+
+        /* Feedback Icons */
+        .feedback-icon {
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1rem;
+            display: none;
+        }
+
+        /* Correct State */
+        .correct select {
+            border-color: #15803d; /* Green-700 */
+            background-color: #f0fdf4; /* Green-50 */
+            color: #14532d;
+        }
+
+        /* Incorrect State */
+        .incorrect select {
+            border-color: #b91c1c; /* Red-700 */
+            background-color: #fef2f2; /* Red-50 */
+            color: #7f1d1d;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="text-stone-800 min-h-screen flex flex-col">
+
+    <!-- Header (Burgundy) - Font size restored -->
+    <header class="bg-rose-900 text-white shadow-md z-10 original-font-size">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <!-- Logo -->
+                <img src="pdhub-logo.png" alt="PDHub Logo" class="h-14 w-auto bg-white rounded-lg p-1 shadow-sm" onerror="this.src='https://placehold.co/100x100?text=PDHub'">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white leading-tight">Grammar<span class="text-rose-300">Master</span> B1+</h1>
+                    <p class="text-rose-200 text-sm font-medium">Simple Past vs Present Perfect Context Stories</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <!-- Icon moved next to Score -->
+                <div class="flex items-center gap-3 bg-rose-950 px-5 py-2 rounded-full text-sm border border-rose-800 shadow-inner">
+                    <i class="fas fa-book-open text-rose-300 text-lg"></i>
+                    <div class="h-4 w-px bg-rose-800"></div> <!-- Divider -->
+                    <span><i class="fas fa-star text-yellow-400 mr-1"></i>Score: <span id="global-score" class="font-bold text-white">0</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content (Font size reduced by HTML root) -->
+    <div class="flex-1 flex flex-col max-w-5xl mx-auto w-full p-4 md:p-6 gap-4">
+        
+        <!-- Controls Bar -->
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-stone-200 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="w-8 h-8 bg-stone-100 rounded-full flex items-center justify-center text-stone-500 text-sm">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div class="flex-1">
+                    <label for="story-selector" class="block text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">Select Text</label>
+                    <select id="story-selector" onchange="loadStory(this.value)" class="w-full md:w-80 p-2 bg-stone-50 border border-stone-300 rounded-lg text-stone-800 font-medium focus:border-rose-900 focus:ring-0 outline-none cursor-pointer text-sm">
+                        <!-- Options injected by JS -->
+                    </select>
+                </div>
+            </div>
+            <div class="w-full md:w-auto text-right">
+                <span class="text-xs text-stone-400 font-mono" id="progress-text">Progress: 0%</span>
+                <div class="w-full md:w-48 h-1.5 bg-stone-100 rounded-full mt-1 overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-rose-900 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Story Display Area -->
+        <div class="bg-white rounded-2xl shadow-lg border border-stone-200 relative flex flex-col">
+            
+            <!-- Content area with natural scrolling -->
+            <div class="p-6 md:p-10 leading-loose text-base md:text-lg text-justify text-stone-800" id="story-container">
+                <!-- Story Content Injected Here -->
+            </div>
+
+            <!-- Hint Footer inside card -->
+            <div class="bg-stone-50 p-3 border-t border-stone-200 text-center text-stone-500 text-xs flex justify-center items-center gap-2">
+                <i class="fas fa-info-circle"></i> Complete the text by selecting the correct Past Simple or Present Perfect forms.
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer (Burgundy) - Font size restored -->
+    <footer class="bg-rose-900 text-rose-200 py-4 text-center text-sm w-full mt-8 border-t border-rose-800 original-font-size">
+        ✨✍️ Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved ✍️✨
+    </footer>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-24 right-6 bg-white border-l-4 border-rose-900 text-stone-800 px-6 py-4 rounded-lg shadow-xl transform transition-transform duration-300 translate-x-full z-50 flex items-center gap-4 original-font-size">
+        <i class="fas fa-check-circle text-2xl text-green-600" id="toast-icon"></i>
+        <div class="flex flex-col">
+            <span class="font-bold text-sm" id="toast-title">Success</span>
+            <span class="text-xs text-stone-500" id="toast-msg">Message</span>
+        </div>
+    </div>
+
+<script>
+    // --- STORY DATA ---
+    const stories = [
+        {
+            title: "1. The Mystery of Mary Celeste",
+            content: [
+                "The Mary Celeste was a ship that (1)",
+                { options: ["set", "has set", "was setting"], correct: "set" },
+                "sail from New York in 1872. A month later, another ship (2)",
+                { options: ["found", "has found", "finds"], correct: "found" },
+                "it floating in the Atlantic Ocean. The crew (3)",
+                { options: ["had disappeared", "has disappeared", "disappeared"], correct: "had disappeared" },
+                "completely. Since that day, the mystery (4)",
+                { options: ["has remained", "remained", "remains"], correct: "has remained" },
+                "unsolved. The captain of the Dei Gratia, who found her, (5)",
+                { options: ["boarded", "has boarded", "boards"], correct: "boarded" },
+                "the vessel and (6)",
+                { options: ["saw", "has seen", "see"], correct: "saw" },
+                "a strange sight. The table was set for breakfast, but nobody (7)",
+                { options: ["had eaten", "has eaten", "ate"], correct: "had eaten" },
+                "it. The captain's log (8)",
+                { options: ["stopped", "has stopped", "stops"], correct: "stopped" },
+                "abruptly ten days earlier. Many experts (9)",
+                { options: ["have tried", "tried", "try"], correct: "have tried" },
+                "to explain what happened, but nobody (10)",
+                { options: ["has discovered", "discovered", "discovers"], correct: "has discovered" },
+                "the truth yet. Some people say pirates (11)",
+                { options: ["attacked", "have attacked", "had attacked"], correct: "attacked" },
+                "them, but the cargo remained untouched. Others believe they (12)",
+                { options: ["abandoned", "have abandoned", "abandon"], correct: "abandoned" },
+                "the ship due to a storm. Recently, scientists (13)",
+                { options: ["have suggested", "suggested", "suggest"], correct: "have suggested" },
+                "that fumes from the cargo frightened them. We (14)",
+                { options: ["have never found", "never found", "did never find"], correct: "have never found" },
+                "any trace of the passengers. It (15)",
+                { options: ["has become", "became", "becomes"], correct: "has become" },
+                "the world's greatest maritime mystery."
+            ]
+        },
+        {
+            title: "2. Evolution of Communication",
+            content: [
+                "Communication (1)",
+                { options: ["has changed", "changed", "change"], correct: "has changed" },
+                "dramatically in the last 30 years. Before the internet, people (2)",
+                { options: ["wrote", "have written", "write"], correct: "wrote" },
+                "letters or (3)",
+                { options: ["used", "have used", "use"], correct: "used" },
+                "landline phones. Alexander Graham Bell (4)",
+                { options: ["invented", "has invented", "invents"], correct: "invented" },
+                "the telephone in 1876. For over a century, it (5)",
+                { options: ["was", "has been", "is"], correct: "was" },
+                "the primary way to talk over distance. In the 1990s, the internet (6)",
+                { options: ["revolutionized", "has revolutionized", "revolutionizes"], correct: "revolutionized" },
+                "how we share information. Since email (7)",
+                { options: ["became", "has become", "become"], correct: "became" },
+                "popular, we (8)",
+                { options: ["have stopped", "stopped", "stop"], correct: "have stopped" },
+                "sending handwritten notes. However, since the smartphone (9)",
+                { options: ["arrived", "has arrived", "arrives"], correct: "arrived" },
+                ", our habits (10)",
+                { options: ["have transformed", "transformed", "transform"], correct: "have transformed" },
+                "even more. Social media apps (11)",
+                { options: ["have connected", "connected", "connect"], correct: "have connected" },
+                "billions of users. We (12)",
+                { options: ["have become", "became", "become"], correct: "have become" },
+                "dependent on instant messaging. Yesterday, I (13)",
+                { options: ["texted", "have texted", "text"], correct: "texted" },
+                "my friend sitting next to me! Technology (14)",
+                { options: ["has brought", "brought", "brings"], correct: "has brought" },
+                "us closer, but in some ways, we (15)",
+                { options: ["have lost", "lost", "lose"], correct: "have lost" },
+                "the art of conversation."
+            ]
+        },
+        {
+            title: "3. A Musician's Journey",
+            content: [
+                "I (1)",
+                { options: ["have played", "played", "play"], correct: "have played" },
+                "the guitar since I was six years old. My father (2)",
+                { options: ["bought", "has bought", "buys"], correct: "bought" },
+                "me my first instrument in 2005. I (3)",
+                { options: ["loved", "have loved", "love"], correct: "loved" },
+                "it immediately and (4)",
+                { options: ["practiced", "have practiced", "practice"], correct: "practiced" },
+                "every day after school. I (5)",
+                { options: ["joined", "have joined", "join"], correct: "joined" },
+                "a band in high school, and we (6)",
+                { options: ["performed", "have performed", "perform"], correct: "performed" },
+                "at many local festivals. It was exciting when we (7)",
+                { options: ["won", "have won", "win"], correct: "won" },
+                "a local competition last year. We (8)",
+                { options: ["have recorded", "recorded", "record"], correct: "have recorded" },
+                "three albums so far. Recently, we (9)",
+                { options: ["have started", "started", "start"], correct: "have started" },
+                "writing new songs for a tour. I (10)",
+                { options: ["have traveled", "traveled", "travel"], correct: "have traveled" },
+                "to five different countries with my music. Just last week, we (11)",
+                { options: ["played", "have played", "play"], correct: "played" },
+                "in a huge stadium. I (12)",
+                { options: ["have never felt", "never felt", "didn't feel"], correct: "have never felt" },
+                "so nervous! My parents (13)",
+                { options: ["have supported", "supported", "support"], correct: "have supported" },
+                "me throughout my career. I (14)",
+                { options: ["met", "have met", "meet"], correct: "met" },
+                "my hero, Slash, a few months ago. He (15)",
+                { options: ["told", "has told", "tells"], correct: "told" },
+                "me to never give up."
+            ]
+        },
+        {
+            title: "4. The Lost Tourist",
+            content: [
+                "Last summer, I (1)",
+                { options: ["visited", "have visited", "visit"], correct: "visited" },
+                "Tokyo. I (2)",
+                { options: ["have never seen", "never saw", "didn't see"], correct: "have never seen" },
+                "such a busy city before! On my second day, I (3)",
+                { options: ["decided", "have decided", "decide"], correct: "decided" },
+                "to go to Shinjuku but I (4)",
+                { options: ["got", "have got", "get"], correct: "got" },
+                "lost in the massive subway station. I (5)",
+                { options: ["looked", "have looked", "look"], correct: "looked" },
+                "at the map for twenty minutes, but I (6)",
+                { options: ["did not understand", "haven't understood", "don't understand"], correct: "did not understand" },
+                "the symbols. I (7)",
+                { options: ["asked", "have asked", "ask"], correct: "asked" },
+                "a stranger for help, but he (8)",
+                { options: ["did not speak", "has not spoken", "doesn't speak"], correct: "did not speak" },
+                "English. Eventually, a kind woman (9)",
+                { options: ["guided", "has guided", "guides"], correct: "guided" },
+                "me to the right platform. Since then, I (10)",
+                { options: ["have learned", "learned", "learn"], correct: "have learned" },
+                "a few phrases in Japanese. I (11)",
+                { options: ["have downloaded", "downloaded", "download"], correct: "have downloaded" },
+                "a translation app too. That evening, I (12)",
+                { options: ["ate", "have eaten", "eat"], correct: "ate" },
+                "the best sushi of my life. I (13)",
+                { options: ["have traveled", "traveled", "travel"], correct: "have traveled" },
+                "to many places, but Japan is unique. I (14)",
+                { options: ["have already booked", "already booked", "book"], correct: "have already booked" },
+                "my flight for next year. I (15)",
+                { options: ["have planned", "planned", "plan"], correct: "have planned" },
+                "a trip to Kyoto this time."
+            ]
+        },
+        {
+            title: "5. The Internet Revolution",
+            content: [
+                "The internet (1)",
+                { options: ["has changed", "changed", "changes"], correct: "has changed" },
+                "our world completely. Tim Berners-Lee (2)",
+                { options: ["invented", "has invented", "invents"], correct: "invented" },
+                "the World Wide Web in 1989. At first, very few people (3)",
+                { options: ["used", "have used", "use"], correct: "used" },
+                "it. However, since the year 2000, usage (4)",
+                { options: ["has exploded", "exploded", "explodes"], correct: "has exploded" },
+                "worldwide. I (5)",
+                { options: ["bought", "have bought", "buy"], correct: "bought" },
+                "my first computer twenty years ago. Since then, I (6)",
+                { options: ["have spent", "spent", "spend"], correct: "have spent" },
+                "countless hours online. Social media (7)",
+                { options: ["has become", "became", "becomes"], correct: "has become" },
+                "a huge part of daily life. Last week, I (8)",
+                { options: ["found", "have found", "find"], correct: "found" },
+                "an old friend on Facebook. We (9)",
+                { options: ["haven't seen", "didn't see", "don't see"], correct: "haven't seen" },
+                "each other for ten years! We (10)",
+                { options: ["decided", "have decided", "decide"], correct: "decided" },
+                "to meet for coffee. Technology (11)",
+                { options: ["has made", "made", "makes"], correct: "has made" },
+                "communication easier, but some say we (12)",
+                { options: ["have lost", "lost", "lose"], correct: "have lost" },
+                "real connection. I remember when we (13)",
+                { options: ["sent", "have sent", "send"], correct: "sent" },
+                "letters. That era (14)",
+                { options: ["has ended", "ended", "ends"], correct: "has ended" },
+                ". Now, everyone (15)",
+                { options: ["has moved", "moved", "moves"], correct: "has moved" },
+                "to digital messages."
+            ]
+        },
+        {
+            title: "6. A Chef's Career",
+            content: [
+                "Marco (1)",
+                { options: ["has cooked", "cooked", "cooks"], correct: "has cooked" },
+                "professionally for fifteen years. He (2)",
+                { options: ["started", "has started", "starts"], correct: "started" },
+                "his career in a small Italian bistro in 2008. Since then, he (3)",
+                { options: ["has worked", "worked", "works"], correct: "has worked" },
+                "in three different countries. Last year, he (4)",
+                { options: ["opened", "has opened", "opens"], correct: "opened" },
+                "his own restaurant in London. It (5)",
+                { options: ["has become", "became", "becomes"], correct: "has become" },
+                "very popular recently. Critics (6)",
+                { options: ["have praised", "praised", "praise"], correct: "have praised" },
+                "his lasagna multiple times. I (7)",
+                { options: ["ate", "have eaten", "eat"], correct: "ate" },
+                "there last Saturday and it was delicious. Marco (8)",
+                { options: ["came", "has come", "come"], correct: "came" },
+                "to our table to say hello. He (9)",
+                { options: ["has won", "won", "wins"], correct: "has won" },
+                "two awards so far this year. He says he (10)",
+                { options: ["has never been", "was never", "is never"], correct: "has never been" },
+                "happier. When he was young, he (11)",
+                { options: ["didn't like", "hasn't liked", "doesn't like"], correct: "didn't like" },
+                "cooking at all! His mother (12)",
+                { options: ["taught", "has taught", "teaches"], correct: "taught" },
+                "him everything he knows. She (13)",
+                { options: ["died", "has died", "dies"], correct: "died" },
+                "five years ago, sadly. Marco (14)",
+                { options: ["has dedicated", "dedicated", "dedicates"], correct: "has dedicated" },
+                "the menu to her memory. He (15)",
+                { options: ["has just released", "just released", "released"], correct: "has just released" },
+                "a new cookbook."
+            ]
+        },
+        {
+            title: "7. The Great Barrier Reef",
+            content: [
+                "I (1)",
+                { options: ["have always wanted", "always wanted", "want"], correct: "have always wanted" },
+                "to see the Great Barrier Reef. Finally, last month, I (2)",
+                { options: ["traveled", "have traveled", "travel"], correct: "traveled" },
+                "to Australia. It (3)",
+                { options: ["was", "has been", "is"], correct: "was" },
+                "the most beautiful place I have ever seen. Scientists say the reef (4)",
+                { options: ["has suffered", "suffered", "suffers"], correct: "has suffered" },
+                "greatly in recent years due to climate change. In 2016, a heatwave (5)",
+                { options: ["caused", "has caused", "causes"], correct: "caused" },
+                "massive coral bleaching. Since then, the government (6)",
+                { options: ["has tried", "tried", "tries"], correct: "has tried" },
+                "to protect it. I (7)",
+                { options: ["went", "have gone", "go"], correct: "went" },
+                "scuba diving on my second day there. I (8)",
+                { options: ["saw", "have seen", "see"], correct: "saw" },
+                "a giant turtle and many colorful fish. I (9)",
+                { options: ["have never swum", "never swam", "didn't swim"], correct: "have never swum" },
+                "in such clear water before. The guide (10)",
+                { options: ["told", "has told", "tells"], correct: "told" },
+                "us about the marine life. He (11)",
+                { options: ["has worked", "worked", "works"], correct: "has worked" },
+                "on the reef for twenty years. He said he (12)",
+                { options: ["has seen", "saw", "see"], correct: "has seen" },
+                "many changes over time. Sadly, tourism (13)",
+                { options: ["has damaged", "damaged", "damages"], correct: "has damaged" },
+                "parts of the ecosystem. However, awareness (14)",
+                { options: ["has increased", "increased", "increases"], correct: "has increased" },
+                "lately. I (15)",
+                { options: ["have taken", "took", "take"], correct: "have taken" },
+                "hundreds of photos to remember the trip."
+            ]
+        },
+        {
+            title: "8. Exploring Mars",
+            content: [
+                "Humanity (1)",
+                { options: ["has always looked", "always looked", "looks"], correct: "has always looked" },
+                "at the stars with wonder. In recent decades, we (2)",
+                { options: ["have focused", "focused", "focus"], correct: "have focused" },
+                "our attention on Mars. NASA (3)",
+                { options: ["sent", "has sent", "sends"], correct: "sent" },
+                "the first rover to Mars in 1997. Since then, several rovers (4)",
+                { options: ["have explored", "explored", "explore"], correct: "have explored" },
+                "the red planet. The Perseverance rover (5)",
+                { options: ["landed", "has landed", "lands"], correct: "landed" },
+                "in 2021. It (6)",
+                { options: ["has already discovered", "already discovered", "discovers"], correct: "has already discovered" },
+                "interesting rock formations. Scientists (7)",
+                { options: ["have not found", "didn't find", "don't find"], correct: "have not found" },
+                "life yet, but they keep looking. Last year, the rover (8)",
+                { options: ["recorded", "has recorded", "records"], correct: "recorded" },
+                "the sound of wind on Mars. It (9)",
+                { options: ["was", "has been", "is"], correct: "was" },
+                "an eerie sound. Space agencies (10)",
+                { options: ["have planned", "planned", "plan"], correct: "have planned" },
+                "manned missions for the future. Elon Musk (11)",
+                { options: ["has stated", "stated", "states"], correct: "has stated" },
+                "that he wants to build a city there. Technology (12)",
+                { options: ["has advanced", "advanced", "advances"], correct: "has advanced" },
+                "rapidly since the moon landing. Neil Armstrong (13)",
+                { options: ["walked", "has walked", "walks"], correct: "walked" },
+                "on the moon in 1969. That (14)",
+                { options: ["was", "has been", "is"], correct: "was" },
+                "a historic moment. We (15)",
+                { options: ["have not returned", "didn't return", "don't return"], correct: "have not returned" },
+                "to the moon since 1972."
+            ]
+        },
+        {
+            title: "9. The Old Library",
+            content: [
+                "The town library (1)",
+                { options: ["has stood", "stood", "stands"], correct: "has stood" },
+                "in the square for a hundred years. It (2)",
+                { options: ["opened", "has opened", "opens"], correct: "opened" },
+                "its doors in 1923. I (3)",
+                { options: ["have been", "went", "go"], correct: "have been" },
+                "a member since I was a child. Last week, I (4)",
+                { options: ["borrowed", "have borrowed", "borrow"], correct: "borrowed" },
+                "a fascinating history book. I (5)",
+                { options: ["have already finished", "already finished", "finish"], correct: "have already finished" },
+                "it. The librarian, Mrs. Jenkins, (6)",
+                { options: ["has worked", "worked", "works"], correct: "has worked" },
+                "there for 40 years. She (7)",
+                { options: ["started", "has started", "starts"], correct: "started" },
+                "when she was very young. She (8)",
+                { options: ["has seen", "saw", "sees"], correct: "has seen" },
+                "many changes in the town. Recently, the council (9)",
+                { options: ["has renovated", "renovated", "renovates"], correct: "has renovated" },
+                "the building. They (10)",
+                { options: ["added", "have added", "add"], correct: "added" },
+                "computers and a cafe last month. Since the renovation, more young people (11)",
+                { options: ["have visited", "visited", "visit"], correct: "have visited" },
+                "the library. I (12)",
+                { options: ["met", "have met", "meet"], correct: "met" },
+                "my study group there yesterday. We (13)",
+                { options: ["studied", "have studied", "study"], correct: "studied" },
+                "for three hours. I (14)",
+                { options: ["have loved", "loved", "love"], correct: "have loved" },
+                "reading all my life. It (15)",
+                { options: ["has always been", "was always", "is always"], correct: "has always been" },
+                "my favorite hobby."
+            ]
+        },
+        {
+            title: "10. My Fitness Journey",
+            content: [
+                "I (1)",
+                { options: ["have decided", "decided", "decide"], correct: "have decided" },
+                "to get fit this year. Two months ago, I (2)",
+                { options: ["joined", "have joined", "join"], correct: "joined" },
+                "a gym. Since then, I (3)",
+                { options: ["have gone", "went", "go"], correct: "have gone" },
+                "three times a week. I (4)",
+                { options: ["have lost", "lost", "lose"], correct: "have lost" },
+                "5 kilos so far! Last week, I (5)",
+                { options: ["ran", "have ran", "run"], correct: "ran" },
+                "5 kilometers on the treadmill. I (6)",
+                { options: ["have never run", "never ran", "didn't run"], correct: "have never run" },
+                "that far before. My trainer, Dave, (7)",
+                { options: ["has helped", "helped", "helps"], correct: "has helped" },
+                "me a lot since I started. He (8)",
+                { options: ["gave", "has given", "gives"], correct: "gave" },
+                "me a diet plan yesterday. I (9)",
+                { options: ["have bought", "bought", "buy"], correct: "have bought" },
+                "lots of vegetables this morning. I (10)",
+                { options: ["have not eaten", "didn't eat", "don't eat"], correct: "have not eaten" },
+                "any sugar for a week. It (11)",
+                { options: ["has been", "was", "is"], correct: "has been" },
+                "difficult, but I feel better. My friend Sarah (12)",
+                { options: ["started", "has started", "starts"], correct: "started" },
+                "training with me recently. We (13)",
+                { options: ["went", "have gone", "go"], correct: "went" },
+                "to a yoga class on Tuesday. It (14)",
+                { options: ["was", "has been", "is"], correct: "was" },
+                "very relaxing. I (15)",
+                { options: ["have already noticed", "already noticed", "notice"], correct: "have already noticed" },
+                "a big difference in my energy."
+            ]
+        }
+    ];
+
+    // --- INITIALIZATION ---
+    let currentStoryIndex = 0;
+    let score = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initStorySelector();
+        loadStory(0);
+    });
+
+    function initStorySelector() {
+        const selector = document.getElementById('story-selector');
+        stories.forEach((story, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.text = story.title;
+            selector.appendChild(option);
+        });
+    }
+
+    function loadStory(index) {
+        currentStoryIndex = index;
+        const story = stories[index];
+        const container = document.getElementById('story-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        
+        // Reset view
+        container.innerHTML = '';
+        container.scrollTop = 0;
+        progressBar.style.width = '0%';
+        progressText.innerText = "Progress: 0%";
+        
+        const titleEl = document.createElement('h2');
+        titleEl.className = "text-xl md:text-2xl font-bold text-stone-900 mb-6 border-b-2 border-stone-100 pb-3";
+        titleEl.innerText = story.title;
+        container.appendChild(titleEl);
+
+        const textWrapper = document.createElement('div');
+        textWrapper.className = "text-stone-800 leading-9 md:leading-10"; 
+
+        story.content.forEach((segment, idx) => {
+            if (typeof segment === 'string') {
+                const span = document.createElement('span');
+                span.innerText = segment;
+                textWrapper.appendChild(span);
+            } else {
+                // It's a gap object { options: [], correct: "" }
+                const wrapper = document.createElement('span');
+                wrapper.className = "select-wrapper";
+
+                const select = document.createElement('select');
+                select.dataset.correct = segment.correct;
+                select.dataset.answered = "false"; // Track if points awarded
+                
+                // Shuffle options for randomness
+                const shuffledOptions = [...segment.options].sort(() => Math.random() - 0.5);
+                
+                const defaultOpt = document.createElement('option');
+                defaultOpt.text = "_____";
+                defaultOpt.value = "";
+                defaultOpt.disabled = true;
+                defaultOpt.selected = true;
+                select.appendChild(defaultOpt);
+
+                shuffledOptions.forEach(optText => {
+                    const opt = document.createElement('option');
+                    opt.value = optText;
+                    opt.text = optText;
+                    select.appendChild(opt);
+                });
+
+                // Check answer on change
+                select.onchange = function() { checkAnswer(this); };
+
+                // Icons
+                const checkIcon = document.createElement('i');
+                checkIcon.className = "fas fa-check-circle text-green-600 feedback-icon";
+                
+                const timesIcon = document.createElement('i');
+                timesIcon.className = "fas fa-times-circle text-red-600 feedback-icon";
+
+                wrapper.appendChild(select);
+                wrapper.appendChild(checkIcon);
+                wrapper.appendChild(timesIcon);
+                textWrapper.appendChild(wrapper);
+            }
+        });
+
+        container.appendChild(textWrapper);
+        updateProgress();
+    }
+
+    function checkAnswer(selectElement) {
+        const wrapper = selectElement.parentElement;
+        const correctVal = selectElement.dataset.correct;
+        const userVal = selectElement.value;
+        const checkIcon = wrapper.querySelector('.fa-check-circle');
+        const timesIcon = wrapper.querySelector('.fa-times-circle');
+
+        // Reset classes
+        wrapper.classList.remove('correct', 'incorrect');
+        checkIcon.style.display = 'none';
+        timesIcon.style.display = 'none';
+
+        if (userVal === correctVal) {
+            // Correct
+            wrapper.classList.add('correct');
+            checkIcon.style.display = 'block';
+            selectElement.classList.add('pulse-green');
+            
+            // Score Logic (only once per dropdown)
+            if (selectElement.dataset.answered === "false") {
+                updateScore(10);
+                selectElement.dataset.answered = "true";
+                // selectElement.disabled = true; // Optional: Disable after correct
+                showToast("Correct Answer!", "success");
+            }
+        } else {
+            // Incorrect
+            wrapper.classList.add('incorrect');
+            timesIcon.style.display = 'block';
+            updateScore(-2); // Penalty for guessing
+            showToast("Try again.", "error");
+        }
+        
+        updateProgress();
+    }
+
+    function updateScore(points) {
+        score += points;
+        if(score < 0) score = 0;
+        const scoreEl = document.getElementById('global-score');
+        scoreEl.innerText = score;
+        scoreEl.parentElement.classList.add('scale-110', 'text-yellow-300');
+        setTimeout(() => scoreEl.parentElement.classList.remove('scale-110', 'text-yellow-300'), 300);
+    }
+
+    function updateProgress() {
+        const selects = document.querySelectorAll('select');
+        const correctCount = document.querySelectorAll('.select-wrapper.correct').length;
+        const total = selects.length;
+        const percent = Math.round((correctCount / total) * 100);
+        document.getElementById('progress-bar').style.width = `${percent}%`;
+        document.getElementById('progress-text').innerText = `Progress: ${percent}%`;
+    }
+
+    function showToast(msg, type) {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toast-icon');
+        const title = document.getElementById('toast-title');
+        const message = document.getElementById('toast-msg');
+
+        if(type === 'success') {
+            icon.className = "fas fa-check-circle text-2xl text-green-600";
+            title.innerText = "Excellent!";
+            title.className = "font-bold text-green-800";
+        } else {
+            icon.className = "fas fa-times-circle text-2xl text-red-600";
+            title.innerText = "Oops!";
+            title.className = "font-bold text-red-800";
+        }
+
+        message.innerText = msg;
+        toast.classList.remove('translate-x-full');
+        
+        setTimeout(() => {
+            toast.classList.add('translate-x-full');
+        }, 2000);
+    }
+
+</script>
+</body>
+</html>
